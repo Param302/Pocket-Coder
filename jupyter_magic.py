@@ -1,3 +1,4 @@
+from IPython.display import display, Markdown, clear_output
 from IPython.core.magic import Magics, magics_class, cell_magic
 import re
 
@@ -11,7 +12,6 @@ except ImportError:
 class EdgeCoderMagic(Magics):
 
     def extract_code(self, text):
-        """Strips markdown formatting to leave only raw, executable Python."""
         match = re.search(r"```python\n(.*?)\n```", text, re.DOTALL)
         if not match:
             match = re.search(r"```\n(.*?)\n```", text, re.DOTALL)
@@ -20,14 +20,16 @@ class EdgeCoderMagic(Magics):
     @cell_magic
     def solve(self, line, cell):
         if not HAS_OLLAMA:
-            print("❌ EdgeCoder Disabled: The 'ollama' package is not installed in this kernel.")
+            print("EdgeCoder Disabled: The 'ollama' package is missing.")
             return
 
-        print("⚙️ Querying local 1.2B LFM model on RTX 3050...")
+        print("Querying local 1.2B LFM model...\n")
+        display_handle = display(Markdown("```python\n# Generating code...\n```"), display_id=True)
+        
+        full_response = ""
         
         try:
-            # Synchronous call to Ollama's local REST API
-            response = ollama.chat(
+            stream = ollama.chat(
                 model='agentic-coder', 
                 messages=[
                     {
@@ -35,18 +37,25 @@ class EdgeCoderMagic(Magics):
                         "content": "You are an expert Python data scientist inside a Jupyter Notebook. Output ONLY working Python code inside ```python blocks. No explanations. No chatter."
                     },
                     {"role": "user", "content": cell}
-                ]
+                ],
+                stream=True 
             )
             
-            raw_output = response['message']['content']
-            clean_code = self.extract_code(raw_output)
+            for chunk in stream:
+                token = chunk['message']['content']
+                full_response += token
+                
+                display_handle.update(Markdown(f"```python\n{full_response}\n```"))
             
-            # Inject the generated code into the next cell
+            clean_code = self.extract_code(full_response)
             self.shell.set_next_input(clean_code, replace=False)
-            print("✅ Done! Code injected below.")
+            
+            clear_output()
+            print("Generation completed! Code injected below.")
             
         except Exception as e:
-            print(f"❌ Error communicating with local model: {e}")
+            clear_output()
+            print(f"Error communicating with local model: {e}")
 
 def load_ipython_extension(ipython):
     ipython.register_magics(EdgeCoderMagic)
