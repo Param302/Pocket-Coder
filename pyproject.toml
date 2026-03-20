@@ -1,9 +1,14 @@
 [project]
 name = "pocket-coder"
-version = "0.1.0"
-description = "PocketCoder - AI-powered Python code generation for Jupyter Notebooks and CLI, powered by local LLMs via Ollama"
+version = "0.1.1"
+description = "A zero-latency, local 1.2B AI coding copilot for Jupyter Notebooks and VS Code via Ollama."
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.10"
+authors = [
+    { name = "Param", email = "connectwithparam.30@gmail.com", url = "https://itsparam.dev" },
+]
+keywords = ["machine-learning", "jupyter", "llm", "ollama", "mcp", "agentic", "ai-copilot", "local-ai"]
+
 dependencies = [
     "ipykernel>=7.2.0",
     "mcp>=1.26.0",
