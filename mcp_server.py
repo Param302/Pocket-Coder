@@ -32,7 +32,7 @@ def generate_python_code(prompt: str) -> str:
 
     log_it(f"Received prompt: {prompt}")
     response = ollama.chat(
-        model='pocket-coder',
+        model='param302/pocket-coder',
         messages=[
             {"role": "system", "content": "You are an expert Python engineer. Output only working Python code inside markdown blocks."},
             {"role": "user", "content": prompt}
