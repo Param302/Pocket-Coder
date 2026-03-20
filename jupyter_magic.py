@@ -26,15 +26,26 @@ class PocketCoderMagic(Magics):
     """Jupyter magic command for PocketCoder - AI-powered code generation."""
 
     def extract_code(self, text):
-        match = re.search(r"```python\n(.*?)\n```", text, re.DOTALL)
-        if not match:
-            match = re.search(r"```\n(.*?)\n```", text, re.DOTALL)
-        return match.group(1).strip() if match else text.strip()
+        matches = re.findall(r"```(?:python)?\s*\n?(.*?)\n?```",
+                             text, re.DOTALL | re.IGNORECASE)
+        if matches:
+            return matches[-1].strip()
+
+        cleaned = re.sub(r"^```(?:python)?\s*", "",
+                         text.strip(), flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+        return cleaned.strip()
+
+    def clean_preview_text(self, text):
+        cleaned = re.sub(r"^```(?:python)?\s*", "",
+                         text.strip(), flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+        return cleaned
 
     @cell_magic
     def code(self, line, cell):
         """Generate Python code from natural language description.
-        
+
         Usage:
             %%code
             Write a function to calculate fibonacci
@@ -54,7 +65,7 @@ class PocketCoderMagic(Magics):
                 model='pocket-coder',
                 messages=[
                     {
-                        "role": "user",
+                        "role": "system",
                         "content": SYS_PROMPT
                     },
                     {"role": "user", "content": cell}
@@ -65,9 +76,10 @@ class PocketCoderMagic(Magics):
             for chunk in stream:
                 token = chunk['message']['content']
                 full_response += token
+                preview_code = self.clean_preview_text(full_response)
 
                 display_handle.update(
-                    Markdown(f"```python\n{full_response}\n```"))
+                    Markdown(f"```python\n{preview_code}\n```"))
 
             clean_code = self.extract_code(full_response)
             self.shell.set_next_input(clean_code, replace=False)
