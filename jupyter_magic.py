@@ -62,7 +62,7 @@ class PocketCoderMagic(Magics):
 
         try:
             stream = ollama.chat(
-                model='pocket-coder',
+                model='param302/pocket-coder',
                 messages=[
                     {
                         "role": "system",
