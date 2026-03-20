@@ -1,7 +1,7 @@
 [project]
-name = "magic-autocoder"
+name = "pocket-coder"
 version = "0.1.0"
-description = "Add your description here"
+description = "PocketCoder - AI-powered Python code generation for Jupyter Notebooks and CLI, powered by local LLMs via Ollama"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

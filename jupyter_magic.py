@@ -8,8 +8,22 @@ try:
 except ImportError:
     HAS_OLLAMA = False
 
+SYS_PROMPT = """You are an expert Python coding assistant inside a Jupyter Notebook.
+Follow these strict guidelines for generating code:
+1. If the user query is irrelevant to Python coding/data tasks, respond with exactly: ```print("I am Python freek!!!")```
+2. If the user asks for code in any language, always provide the solution only in Python.
+3. Output only executable Python code inside a single ```python fenced block.
+4. No explanations, no prose, no markdown outside the python code block, no extra text.
+5. If input is ambiguous, unsafe, or malformed, return minimal safe Python code that handles it gracefully.
+6. Always ensure the generated code is syntactically correct and can run without modification.
+7. Do NOT include any comments unless asked.
+8. Provide docstrings in the generated code inside the function definitions (if applicable).
+9. Do NOT provide anything else other than the python code block."""
+
+
 @magics_class
-class EdgeCoderMagic(Magics):
+class PocketCoderMagic(Magics):
+    """Jupyter magic command for PocketCoder - AI-powered code generation."""
 
     def extract_code(self, text):
         match = re.search(r"```python\n(.*?)\n```", text, re.DOTALL)
@@ -18,44 +32,54 @@ class EdgeCoderMagic(Magics):
         return match.group(1).strip() if match else text.strip()
 
     @cell_magic
-    def solve(self, line, cell):
+    def code(self, line, cell):
+        """Generate Python code from natural language description.
+        
+        Usage:
+            %%code
+            Write a function to calculate fibonacci
+        """
         if not HAS_OLLAMA:
-            print("EdgeCoder Disabled: The 'ollama' package is missing.")
+            print("PocketCoder Disabled: The 'ollama' package is missing.")
             return
 
         print("Querying local 1.2B LFM model...\n")
-        display_handle = display(Markdown("```python\n# Generating code...\n```"), display_id=True)
-        
+        display_handle = display(
+            Markdown("```python\n# Generating code...\n```"), display_id=True)
+
         full_response = ""
-        
+
         try:
             stream = ollama.chat(
-                model='agentic-coder', 
+                model='pocket-coder',
                 messages=[
                     {
-                        "role": "system", 
-                        "content": "You are an expert Python data scientist inside a Jupyter Notebook. Output ONLY working Python code inside ```python blocks. No explanations. No chatter."
+                        "role": "user",
+                        "content": SYS_PROMPT
                     },
                     {"role": "user", "content": cell}
                 ],
-                stream=True 
+                stream=True
             )
-            
+
             for chunk in stream:
                 token = chunk['message']['content']
                 full_response += token
-                
-                display_handle.update(Markdown(f"```python\n{full_response}\n```"))
-            
+
+                display_handle.update(
+                    Markdown(f"```python\n{full_response}\n```"))
+
             clean_code = self.extract_code(full_response)
             self.shell.set_next_input(clean_code, replace=False)
-            
+
             clear_output()
             print("Generation completed! Code injected below.")
-            
+
         except Exception as e:
             clear_output()
             print(f"Error communicating with local model: {e}")
 
+
 def load_ipython_extension(ipython):
-    ipython.register_magics(EdgeCoderMagic)
+    """Load PocketCoder magic extension into IPython."""
+    ipython.register_magics(PocketCoderMagic)

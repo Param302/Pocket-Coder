@@ -1,7 +1,10 @@
-# 1. Point to your local GGUF file
-FROM "D:\ML\Models\Finetuned\LiquidAI-LFM2.5-1.2B-Instruct\LiquidAI-LFM2.5-1.2B-Instruct-Code-Pro\sft_code_gguf\LFM2.5-1.2B-Instruct.Q4_K_M.gguf"
+# PocketCoder - AI-powered Python Code Generation
+# Configure the pocket-coder model with optimized parameters
 
-# 2. Set the exact ChatML template we used during training
+# 1. Point to your local GGUF file
+FROM "path/to/LFM2.5-1.2B-Instruct.Q4_K_M.gguf"
+
+# 2. ChatML template (used while training)
 TEMPLATE """<|im_start|>system
 {{ .System }}<|im_end|>
 <|im_start|>user
@@ -9,7 +12,32 @@ TEMPLATE """<|im_start|>system
 <|im_start|>assistant
 """
 
-# 3. Set your engineering parameters
+# 3a. Sampling Parameters (Reduce Hallucination)
+
+# Temperature: Controls randomness (Lower = More Deterministic)
 PARAMETER temperature 0.2
-PARAMETER num_ctx 2048
+
+# Top-K: Only consider top N most probable tokens
+PARAMETER top_k 25
+
+# Top-P: Nucleus sampling (cumulative probability threshold)
+PARAMETER top_p 0.90
+
+
+# Repeat Penalty: Penalize repeated tokens
+PARAMETER repeat_penalty 1.4
+
+# Repeat Last N: Number of recently generated tokens to check for repetition
+PARAMETER repeat_last_n 256
+
+# Max tokens per generation
+PARAMETER num_predict 1024
+
+# Context window size (memory for the model)
+PARAMETER num_ctx 8192
+
+# Batch size for processing efficiency
+PARAMETER num_batch 512
+
+# Stop generation at these tokens
 PARAMETER stop "<|im_end|>"
